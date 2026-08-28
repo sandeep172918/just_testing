@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 
-const SECRET_KEY = process.env.QR_SECRET || 'qr-attendance-super-secret-key-2026';
+export const SECRET_KEY = process.env.QR_SECRET || 'admin123';
 // Default window duration: 2 minutes (120 seconds)
 export const DEFAULT_WINDOW_SECONDS = 120;
 
@@ -44,24 +44,29 @@ export function validateToken(
 
   const currentWindow = getCurrentWindow(intervalSeconds);
 
-  // Accept current window or previous window (to account for scanning near the 2-min boundary)
-  // Window difference: 0 = current, 1 = just expired in the previous window (allowed with grace)
+  // Accept current window or previous window (to account for scanning near boundary)
   const windowDiff = currentWindow - providedWindow;
 
   if (windowDiff < 0) {
     return { valid: false, reason: 'Invalid token timestamp.' };
   }
 
-  // If older than 1 window ago (i.e. more than 2-4 minutes ago), reject
   if (windowDiff > 1) {
     return { valid: false, reason: 'QR Code has expired! Please scan the latest QR code on screen.' };
   }
 
-  // Validate cryptographic signature
   const expectedToken = generateTokenForWindow(providedWindow, eventId);
   if (token !== expectedToken) {
     return { valid: false, reason: 'Invalid QR signature or corrupted link.' };
   }
 
   return { valid: true };
+}
+
+/**
+ * Verifies admin password against QR_SECRET
+ */
+export function verifyAdminPassword(password: string): boolean {
+  if (!password) return false;
+  return password.trim() === SECRET_KEY.trim();
 }
